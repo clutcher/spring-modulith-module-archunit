@@ -2,9 +2,9 @@ package dev.clutcher.modulith.archunit.rules.app.domain.services;
 
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
+import dev.clutcher.modulith.archunit.rules.app.domain.model.RuleGroup;
 import dev.clutcher.modulith.archunit.rules.app.spi.ArchRuleToggleSettings;
 import dev.clutcher.modulith.archunit.rules.app.spi.HexagonalArchitectureSettings;
-import dev.clutcher.modulith.archunit.rules.app.spi.NamedArchRule;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,13 +21,13 @@ public class ArchRuleRegistry {
     }
 
     public void register(NamedArchRule rule) {
-        rules.put(rule.getId(), rule);
+        rules.put(rule.id(), rule);
     }
 
-    public ArchRule buildGroupRule(String group, String moduleBasePackage, HexagonalArchitectureSettings settings) {
+    public ArchRule buildGroupRule(RuleGroup group, String moduleBasePackage, HexagonalArchitectureSettings settings) {
         List<ArchRule> enabledRules = rules.values().stream()
-                .filter(r -> r.getGroup().equals(group))
-                .filter(r -> toggleSettings.isRuleEnabled(r.getId()))
+                .filter(r -> r.group() == group)
+                .filter(r -> toggleSettings.isRuleEnabled(r.id()))
                 .map(r -> r.create(moduleBasePackage, settings))
                 .filter(Objects::nonNull)
                 .toList();

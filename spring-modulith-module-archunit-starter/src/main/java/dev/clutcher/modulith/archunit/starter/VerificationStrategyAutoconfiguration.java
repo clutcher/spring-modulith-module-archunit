@@ -7,7 +7,7 @@ import dev.clutcher.modulith.archunit.rules.app.domain.services.library.CodeConv
 import dev.clutcher.modulith.archunit.rules.app.domain.services.library.HexagonalArchitectureRulesLibrary;
 import dev.clutcher.modulith.archunit.rules.app.spi.ArchRuleToggleSettings;
 import dev.clutcher.modulith.archunit.rules.app.spi.HexagonalArchitectureSettings;
-import dev.clutcher.modulith.archunit.rules.app.spi.NamedArchRule;
+import dev.clutcher.modulith.archunit.rules.app.domain.services.NamedArchRule;
 import dev.clutcher.modulith.archunit.rules.out.spring.ArchRuleToggleSettingsUsingSpringProperties;
 import dev.clutcher.modulith.archunit.rules.out.spring.HexagonalPackageSettingsUsingSpringProperties;
 import dev.clutcher.modulith.archunit.verifier.app.api.ApiForModuleArchitectureVerification;
