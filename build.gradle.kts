@@ -96,6 +96,9 @@ fun Project.configurePublishing() {
                             id.set("clutcher")
                             name.set("Igor Zarvanskyi")
                             email.set("iclutcher@gmail.com")
+                            url.set("https://clutcher.dev")
+                            organization.set("Igor Zarvanskyi")
+                            organizationUrl.set("https://clutcher.dev")
                         }
                     }
 
