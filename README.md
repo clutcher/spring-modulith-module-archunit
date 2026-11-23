@@ -377,5 +377,4 @@ dev.clutcher.modulith.archunit.rules.toggle.logger-field-naming=false
     - Purpose: Verifies module architecture against defined rules
     - Dependencies: `List<ApiForArchRuleCreation>` (requires list as modules can be implemented using different architectures)
 
-
-
+Maintained by [Igor Zarvanskyi](https://clutcher.dev), author of [Laminar Software Design](https://clutcher.dev/book/laminar-software-design/).
