@@ -29,6 +29,7 @@ public class HexagonalInvalidExamplesTest {
     private static final String WRONG_DRIVEN_ADAPTER_CLASS_NAME_MESSAGE = "Class <dev.clutcher.modulith.archunit.examples.hexagonal.invalid.wrongImplementationOfDrivenAdapter.out.WrongDrivenAdapterName> does not have simple name containing 'Using'";
     private static final String WRONG_APPLICATION_SERVICE_CLASS_NAME_MESSAGE = "Class <dev.clutcher.modulith.archunit.examples.hexagonal.invalid.wrongImplementationOfApplicationServices.app.domain.services.WrongServiceName> does not have simple name ending with 'Service'";
     private static final String DOMAIN_MODEL_EXPOSED_IN_CONTROLLER_MESSAGE = "returns domain model type";
+    private static final String DOMAIN_MODEL_EXPOSED_IN_GRAPHQL_CONTROLLER_MESSAGE = "Method <product> in class <dev.clutcher.modulith.archunit.examples.hexagonal.invalid.domainModelExposedInGraphqlController.in.graphql.ProductGraphqlController> returns domain model type";
     private static final String DTO_IN_CLASS_NAME_MESSAGE = "contains 'dto' (case-insensitive) in its name";
     private static final String DTO_IN_ADAPTER_CLASS_NAME_MESSAGE = "Class <dev.clutcher.modulith.archunit.examples.hexagonal.invalid.dtoInAdapterClassName.in.rest.OrderResponse$EntryDto> contains 'dto' (case-insensitive) in its name";
     private static final String DATA_IN_CLASS_NAME_MESSAGE = "has simple name ending with 'Data'";
@@ -112,6 +113,11 @@ public class HexagonalInvalidExamplesTest {
     @Test
     void shouldFailWhenDomainModelExposedInController() throws NoSuchElementException {
         assertViolationThrown("domainModelExposedInController", DOMAIN_MODEL_EXPOSED_IN_CONTROLLER_MESSAGE);
+    }
+
+    @Test
+    void shouldFailWhenDomainModelExposedInGraphqlController() throws NoSuchElementException {
+        assertViolationThrown("domainModelExposedInGraphqlController", DOMAIN_MODEL_EXPOSED_IN_GRAPHQL_CONTROLLER_MESSAGE);
     }
 
     @Test
