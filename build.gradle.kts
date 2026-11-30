@@ -1,35 +1,27 @@
-import org.jreleaser.gradle.plugin.JReleaserExtension
-import org.jreleaser.model.Http
+import org.jreleaser.model.Active
+import org.jreleaser.model.Signing
 
 plugins {
-    id("java")
-    id("io.spring.dependency-management") version "1.1.7"
-
-    id("maven-publish")
-    id("signing")
-    id("org.jreleaser") version "1.19.0"
+    id("base")
+    id("io.spring.dependency-management") version "1.1.7" apply false
+    id("org.jreleaser") version "1.27.0"
 }
 
-extra["springModulithVersion"] = "2.0.3"
-extra["springBootVersion"] = "4.0.2"
-extra["archUnitVersion"] = "1.4.1"
+extra["springModulithVersion"] = "2.2.0"
+extra["springBootVersion"] = "4.2.0"
+extra["archUnitVersion"] = "1.5.1"
 
 allprojects {
     group = "dev.clutcher.modulith"
     version = "2.0.0"
 }
 
-configureJReleaser()
-
 subprojects {
     apply(plugin = "java")
     apply(plugin = "io.spring.dependency-management")
-
     apply(plugin = "maven-publish")
-    apply(plugin = "signing")
 
-
-    java {
+    configure<JavaPluginExtension> {
         toolchain {
             languageVersion = JavaLanguageVersion.of(17)
         }
@@ -43,69 +35,106 @@ subprojects {
     }
 
     dependencies {
-        testImplementation("org.junit.jupiter:junit-jupiter")
-        testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+        "testImplementation"("org.junit.jupiter:junit-jupiter")
+        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
     }
 
-    dependencyManagement {
+    configure<io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension> {
         imports {
-            mavenBom("org.springframework.modulith:spring-modulith-bom:${property("springModulithVersion")}")
-            mavenBom("org.springframework.boot:spring-boot-dependencies:${property("springBootVersion")}")
+            mavenBom("org.springframework.modulith:spring-modulith-bom:${rootProject.extra["springModulithVersion"]}")
+            mavenBom("org.springframework.boot:spring-boot-dependencies:${rootProject.extra["springBootVersion"]}")
         }
     }
 
     configurePublishing()
 
-    if (project.hasProperty("sign")) {
-        signing {
-            useGpgCmd()
-            sign(publishing.publications["default"])
+    tasks.named<Javadoc>("javadoc") {
+        (options as StandardJavadocDocletOptions).addBooleanOption("Xdoclint:all,-missing", true)
+    }
+
+    tasks.named<Test>("test") {
+        useJUnitPlatform()
+    }
+}
+
+jreleaser {
+    signing {
+        pgp {
+            active = Active.ALWAYS
+            armored = true
+            mode = Signing.Mode.COMMAND
         }
     }
 
-    tasks.test {
-        useJUnitPlatform()
+    release {
+        github {
+            repoOwner = "clutcher"
+            username = "clutcher"
+
+            changelog {
+                formatted = Active.ALWAYS
+                preset = "conventional-commits"
+            }
+        }
     }
 
+    deploy {
+        maven {
+            mavenCentral {
+                register("sonatype") {
+                    active = Active.ALWAYS
+                    url = "https://central.sonatype.com/api/v1/publisher"
+                    stagingRepository(stagingDeployDirectory().path)
+                }
+            }
+        }
+    }
 }
 
+tasks.named("jreleaserDeploy") {
+    dependsOn(subprojects.map { "${it.path}:publish" })
+}
+
+tasks.named("jreleaserFullRelease") {
+    dependsOn(subprojects.map { "${it.path}:publish" })
+}
+
+fun stagingDeployDirectory(): File = rootProject.layout.buildDirectory.dir("staging-deploy").get().asFile
 
 fun Project.configurePublishing() {
-    publishing {
+    configure<PublishingExtension> {
         publications {
-            create<MavenPublication>("default") {
-
+            register<MavenPublication>("default") {
                 from(components["java"])
 
                 pom {
-                    name.set(project.name)
-                    description.set(provider { project.description })
-
-                    url.set("https://github.com/clutcher/spring-modulith-module-archunit")
+                    name = project.name
+                    description = provider { project.description }
+                    url = "https://github.com/clutcher/spring-modulith-module-archunit"
 
                     licenses {
                         license {
-                            name.set("MIT License")
-                            url.set("https://github.com/clutcher/spring-modulith-module-archunit/blob/main/LICENSE")
-                            distribution.set("repo")
+                            name = "MIT License"
+                            url = "https://github.com/clutcher/spring-modulith-module-archunit/blob/main/LICENSE"
+                            distribution = "repo"
                         }
                     }
 
                     developers {
                         developer {
-                            id.set("clutcher")
-                            name.set("Igor Zarvanskyi")
-                            email.set("iclutcher@gmail.com")
-                            url.set("https://clutcher.dev")
-                            organization.set("Igor Zarvanskyi")
-                            organizationUrl.set("https://clutcher.dev")
+                            id = "clutcher"
+                            name = "Igor Zarvanskyi"
+                            email = "iclutcher@gmail.com"
+                            url = "https://clutcher.dev"
+                            organization = "Igor Zarvanskyi"
+                            organizationUrl = "https://clutcher.dev"
                         }
                     }
 
                     scm {
-                        connection.set("scm:git:git://github.com/clutcher/spring-modulith-module-archunit.git")
-                        developerConnection.set("scm:git:ssh://github.com/clutcher/spring-modulith-module-archunit.git")
-                        url.set("https://github.com/clutcher/spring-modulith-module-archunit")
+                        connection = "scm:git:git://github.com/clutcher/spring-modulith-module-archunit.git"
+                        developerConnection = "scm:git:ssh://github.com/clutcher/spring-modulith-module-archunit.git"
+                        url = "https://github.com/clutcher/spring-modulith-module-archunit"
                     }
                 }
             }
@@ -114,68 +143,8 @@ fun Project.configurePublishing() {
         repositories {
             maven {
                 name = "RootStaging"
-                url = uri(rootProject.layout.buildDirectory.dir("staging-deploy"))
+                url = uri(stagingDeployDirectory())
             }
         }
-
-    }
-}
-
-fun Project.configureJReleaser() {
-    configure<JReleaserExtension> {
-
-        release {
-            github {
-                repoOwner = "clutcher"
-                username = "clutcher"
-                token = System.getenv("GITHUB_TOKEN")
-
-                changelog {
-                    formatted.set(org.jreleaser.model.Active.ALWAYS)
-                    preset.set("conventional-commits")
-                }
-            }
-        }
-
-        deploy {
-            maven {
-                mavenCentral {
-                    create("sonatype") {
-                        setActive("ALWAYS")
-                        sign.set(false)
-
-                        url.set("https://central.sonatype.com/api/v1/publisher")
-                        authorization.set(Http.Authorization.BEARER)
-
-                        username.set(System.getenv("MAVENCENTRAL_USERNAME"))
-                        password.set(System.getenv("MAVENCENTRAL_PASSWORD"))
-
-                        stagingRepository("build/staging-deploy")
-                    }
-                }
-            }
-        }
-    }
-
-    tasks.named("publish") {
-        // Add dependencies on each subproject's publish task
-        subprojects.forEach { subproject ->
-            dependsOn(subproject.tasks.named("publish"))
-        }
-    }
-
-    tasks.named("publishToMavenLocal") {
-        // Add dependencies on each subproject's publish task
-        subprojects.forEach { subproject ->
-            dependsOn(subproject.tasks.named("publishToMavenLocal"))
-        }
-    }
-
-    tasks.named("jreleaserFullRelease").configure {
-        dependsOn("publish")
-    }
-
-    tasks.named("jreleaserDeploy").configure {
-        dependsOn("publish")
     }
 }
