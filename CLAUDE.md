@@ -27,6 +27,10 @@ Gradle runs on any current JDK; the toolchain compiles to Java 17, the minimum f
 
 The library checks itself with its own rules in `ApplicationModulesTests`, so a new rule also applies to the library code.
 
+## Release
+
+Release with the `release` skill in `.claude/skills/release`, which bumps the version, dry-runs JReleaser and then deploys to Maven Central and GitHub. JReleaser reads every credential from `~/.jreleaser/config.properties` and signs with the local `gpg` key, so keep credentials out of `build.gradle.kts` and never read the values of that file.
+
 ## Commits
 
 Conventional commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`): the release changelog is generated from them.
