@@ -127,6 +127,7 @@ fun Project.configureJReleaser() {
         release {
             github {
                 repoOwner = "clutcher"
+                username = "clutcher"
                 token = System.getenv("GITHUB_TOKEN")
 
                 changelog {
