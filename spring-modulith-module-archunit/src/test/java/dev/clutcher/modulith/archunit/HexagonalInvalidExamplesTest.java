@@ -43,7 +43,7 @@ public class HexagonalInvalidExamplesTest {
     private static final String DOMAIN_MODEL_DEPENDENCY_VIOLATION_MESSAGE = "should only depend on classes that reside in any package";
     private static final String CROSS_MODULE_DOMAIN_DEPENDENCY_MESSAGE = "has type <dev.clutcher.modulith.archunit.examples.hexagonal.valid.standard.app.domain.model.Order>";
     private static final String WRONG_SPRING_ADAPTER_NAMING_MESSAGE = "does not have simple name ending with 'Adapter'";
-    private static final String MAPPER_WITHOUT_GENERATED_MESSAGE = "missing @AnnotateWith annotation";
+    private static final String MAPPER_WITHOUT_GENERATED_MESSAGE = "missing @AnnotateWith(Generated.class) annotation";
     private static final String WRONG_PARAMETER_TYPE_NAMING_MESSAGE = "does not end with 'Criteria'";
 
     private static final ImportOption IMPORT_OPTION = ImportOption.Predefined.ONLY_INCLUDE_TESTS;
@@ -193,6 +193,11 @@ public class HexagonalInvalidExamplesTest {
     @Test
     void shouldFailWhenMapperMissingAnnotateWithGenerated() throws NoSuchElementException {
         assertViolationThrown("mapperWithoutGenerated", MAPPER_WITHOUT_GENERATED_MESSAGE);
+    }
+
+    @Test
+    void shouldFailWhenMapperAnnotatedWithOtherThanGenerated() throws NoSuchElementException {
+        assertViolationThrown("mapperAnnotatedWithOtherThanGenerated", MAPPER_WITHOUT_GENERATED_MESSAGE);
     }
 
     @Test

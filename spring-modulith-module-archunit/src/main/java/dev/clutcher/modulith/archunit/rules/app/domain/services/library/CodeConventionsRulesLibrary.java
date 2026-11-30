@@ -1,5 +1,6 @@
 package dev.clutcher.modulith.archunit.rules.app.domain.services.library;
 
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
@@ -78,16 +79,29 @@ public class CodeConventionsRulesLibrary {
             @Override
             public void check(JavaClass javaClass, ConditionEvents events) {
                 boolean hasAnnotateWithGenerated = javaClass.getAnnotations().stream()
-                        .anyMatch(annotation -> annotation.getRawType().getName().equals("org.mapstruct.AnnotateWith"));
+                        .anyMatch(CodeConventionsRulesLibrary::isAnnotateWithGenerated);
                 if (!hasAnnotateWithGenerated) {
                     events.add(SimpleConditionEvent.violated(
                             javaClass,
-                            String.format("Class <%s> is annotated with @Mapper but missing @AnnotateWith annotation",
+                            String.format("Class <%s> is annotated with @Mapper but missing @AnnotateWith(Generated.class) annotation",
                                     javaClass.getName())
                     ));
                 }
             }
         };
+    }
+
+    private static boolean isAnnotateWithGenerated(JavaAnnotation<JavaClass> annotation) {
+        if (!annotation.getRawType().getName().equals("org.mapstruct.AnnotateWith")) {
+            return false;
+        }
+
+        Object annotationType = annotation.getProperties().get("value");
+        if (!(annotationType instanceof JavaClass annotationClass)) {
+            return false;
+        }
+
+        return annotationClass.getSimpleName().equals("Generated");
     }
 
 }

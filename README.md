@@ -291,7 +291,7 @@ Conventions for every class of a module:
 | `no-dto-in-class-names` | Class names, also of nested request and response records, do not contain `dto` in any letter case |
 | `no-impl-postfix` | Classes do not end with `Impl`; classes annotated with one of the `generated-class-annotations` are excluded, and that list is empty by default, so no class is excluded |
 | `logger-field-naming` | SLF4J Logger fields are named `LOGGER` |
-| `mapper-annotated-with-generated` | `@Mapper` classes have `@AnnotateWith(Generated.class)` |
+| `mapper-annotated-with-generated` | `@Mapper` classes have `@AnnotateWith` with an annotation named `Generated`, such as `javax.annotation.processing.Generated` or `jakarta.annotation.Generated` |
 
 ### Configuring Default Rules
 
