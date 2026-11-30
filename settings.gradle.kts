@@ -3,4 +3,3 @@ include(
     "spring-modulith-module-archunit",
     "spring-modulith-module-archunit-starter"
 )
-
