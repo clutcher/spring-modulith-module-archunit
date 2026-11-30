@@ -14,6 +14,7 @@ import dev.clutcher.modulith.archunit.verifier.app.api.ApiForModuleArchitectureV
 import dev.clutcher.modulith.archunit.verifier.app.domain.services.ModuleArchitectureVerificationService;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -49,7 +50,7 @@ public class VerificationStrategyAutoconfiguration {
     }
 
     @Bean
-    @ConditionalOnMissingBean
+    @ConditionalOnProperty(prefix = "dev.clutcher.modulith.archunit.rules.hexagonal", name = "enabled", matchIfMissing = true)
     public ApiForArchRuleCreation hexagonalArchRuleCreationService(HexagonalArchitectureSettings properties,
                                                                     ArchRuleRegistry registry) {
         return new HexagonalArchRuleCreationService(properties, registry);

@@ -120,32 +120,35 @@ class ApplicationModulesTests {
 
 #### Creating Custom Architecture Rules
 
-Configuration can be done programmatically to define custom validation rules for your project's unique requirements using the `ApiForCustomizingArchRuleCreation`:
+An `ApiForArchRuleCreation` bean is an architecture profile: its `isApplicable` picks the modules it checks, and the verifier runs every profile bean next to the default hexagonal one. To check the modules of another architecture, declare a profile for them with `ApiForCustomizingArchRuleCreation`:
 
 ``` java
 @Configuration
 public class ModuleArchitectureRulesConfiguration {
 
     @Bean
-    public ApiForArchRuleCreation customArchRuleCreation() {
+    public ApiForArchRuleCreation layeredArchRuleCreation() {
         return ApiForCustomizingArchRuleCreation
-                .forApplicabilityChecker((m, allClassesRelatedToModule) -> true)
-                .withLayerRule((m) -> null)
+                .forApplicabilityChecker((module, allClassesRelatedToModule) -> isLayeredModule(module))
+                .withLayerRule(module -> createLayeredArchitectureRule(module))
                 .create();
     }
-    
-    
-    @Bean
-    public ApiForArchRuleCreation customArchRuleCreation(HexagonalArchitectureSettings settings,
-                                                         ArchRuleRegistry registry) {
-        HexagonalArchRuleCreationService defaultHexagonalRuleCreationService =
-                new HexagonalArchRuleCreationService(settings, registry);
+}
+```
 
-        return ApiForCustomizingArchRuleCreation
-                .forExistingArchRuleCreation(defaultHexagonalRuleCreationService)
-                .withPackageStructureRule((m) -> null)
-                .create();
-    }
+To replace the default hexagonal profile, switch it off with `dev.clutcher.modulith.archunit.rules.hexagonal.enabled=false` and declare your own, for example the default one with a replaced group:
+
+``` java
+@Bean
+public ApiForArchRuleCreation customizedHexagonalArchRuleCreation(HexagonalArchitectureSettings settings,
+                                                                  ArchRuleRegistry registry) {
+    HexagonalArchRuleCreationService defaultHexagonalRuleCreationService =
+            new HexagonalArchRuleCreationService(settings, registry);
+
+    return ApiForCustomizingArchRuleCreation
+            .forExistingArchRuleCreation(defaultHexagonalRuleCreationService)
+            .withPackageStructureRule(module -> null)
+            .create();
 }
 ```
 
@@ -374,22 +377,26 @@ dev.clutcher.modulith.archunit.rules.toggle.logger-field-naming=false
     - Implementation: `HexagonalPackageSettingsUsingSpringProperties`, bound to the properties under `dev.clutcher.modulith.archunit.rules.hexagonal.package`
     - Purpose: Holds hexagonal architecture configuration settings
     - Dependencies: none
-    - Unlike the other beans, it has no `@ConditionalOnMissingBean`, so it is created even when the application declares its own `HexagonalArchitectureSettings` bean
-2. `ArchRuleToggleSettingsUsingSpringProperties`
+    - It has no `@ConditionalOnMissingBean`, so it is created even when the application declares its own `HexagonalArchitectureSettings` bean
+2. `ArchRuleToggleSettings`
     - Bean name: `archRuleToggleSettings`
+    - Implementation: `ArchRuleToggleSettingsUsingSpringProperties`
     - Purpose: Reads which rule IDs are switched off under `dev.clutcher.modulith.archunit.rules.toggle`
     - Dependencies: none
 3. `ArchRuleRegistry`
     - Bean name: `archRuleRegistry`
     - Purpose: Registers the rules of both rule libraries and every `NamedArchRule` bean of the application
     - Dependencies: `ArchRuleToggleSettings`, `List<NamedArchRule>`
-4. `HexagonalArchRuleCreationService`
+4. `ApiForArchRuleCreation`
     - Bean name: `hexagonalArchRuleCreationService`
-    - Purpose: Creates service to provide set of rules for hexagonal architecture
+    - Implementation: `HexagonalArchRuleCreationService`
+    - Purpose: The default architecture profile, which checks the modules with hexagonal ports or adapters
     - Dependencies: `HexagonalArchitectureSettings`, `ArchRuleRegistry`
-5. `ModuleArchitectureVerificationService`
+    - Created unless `dev.clutcher.modulith.archunit.rules.hexagonal.enabled=false`, also when the application declares profiles of its own
+5. `ApiForModuleArchitectureVerification`
     - Bean name: `applicationModulesArchitectureVerifier`
-    - Purpose: Verifies module architecture against defined rules
-    - Dependencies: `List<ApiForArchRuleCreation>` (requires list as modules can be implemented using different architectures)
+    - Implementation: `ModuleArchitectureVerificationService`
+    - Purpose: Checks each module with every architecture profile that applies to it
+    - Dependencies: `List<ApiForArchRuleCreation>`, so modules of different architectures are checked by their own profiles
 
 Maintained by [Igor Zarvanskyi](https://clutcher.dev), author of [Laminar Software Design](https://clutcher.dev/book/laminar-software-design/).
