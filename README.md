@@ -17,6 +17,7 @@ A utility library for enforcing architectural standards within Spring Modulith m
     - [Package Structure](#package-structure)
     - [Layers Structure](#layers-structure)
     - [Layer Dependency Rules](#layer-dependency-rules)
+    - [Layer and Package Structure](#layer-and-package-structure)
     - [Development Standards](#development-standards)
     - [Code Conventions](#code-conventions)
     - [Configuring Default Rules](#configuring-default-rules)
@@ -178,9 +179,9 @@ A rule belongs to `DEV_STANDARDS` when it needs a package of the hexagonal setti
 
 ---
 
-## Default rules for Hexagonal architecture
+## Default Rules for Hexagonal Architecture
 
-This library enforces opinionated rules for hexagonal architecture, which can be either adopted as is or customized. Exact rules can be found in `HexagonalArchitectureRulesLibrary` and `HexagonalArchRuleCreationService`.
+This library enforces opinionated rules for hexagonal architecture, which can be either adopted as is or customized. Exact rules can be found in `HexagonalArchitectureRulesLibrary` and `CodeConventionsRulesLibrary`.
 
 ### Package Structure
 
@@ -250,6 +251,18 @@ The library enforces strict layer dependency rules to ensure clean separation of
     - Spring Modulith verify checks will ensure that module boundaries are not violated.
     - To use **Driving Ports** in other submodules define it as Named Interface with `package-info.java`
 
+### Layer and Package Structure
+
+Rules of the `LAYER` and `PACKAGE_STRUCTURE` groups:
+
+| Rule ID | Group | Description |
+|---|---|---|
+| `layer-definition` | `LAYER` | Defines the six layers from the package settings, each optional, and enforces the access rules of [Layer Dependency Rules](#layer-dependency-rules); dependencies from classes outside the module are ignored |
+| `domain-model-dependency-restriction` | `LAYER` | Restricts the dependencies of the domain model, see below |
+| `module-root-package-structure` | `PACKAGE_STRUCTURE` | Every class of the module resides in the application root (`app`), the configuration (`config`), the driving adapters (`in`) or the driven adapters (`out`), so no class sits in the module base package itself or in another package |
+| `application-ports-package-structure` | `PACKAGE_STRUCTURE` | Every class in the application root (`app`) resides in the driving ports (`app.api`), the driven ports (`app.spi`), the application services (`app.domain.services`) or the domain model (`app.domain.model`) |
+| `adapters-package-structure` | `PACKAGE_STRUCTURE` | No class of the driving adapters (`in`) or the driven adapters (`out`) resides in the application root (`app`) |
+
 ### Development Standards
 
 Rules enforcing the contracts of the hexagonal building blocks:
@@ -258,13 +271,13 @@ Rules enforcing the contracts of the hexagonal building blocks:
 |---|---|
 | `driving-ports` | Driving ports (`app.api`) are interfaces whose names start with `ApiFor`; `package-info` is ignored |
 | `driven-ports` | Driven ports (`app.spi`) are interfaces |
-| `application-services` | Application services that implement a driving port are concrete classes whose names end with `Service`, `ServiceBuilder` or `ServiceFactory` |
+| `application-services` | Application services that implement a driving port are classes, not interfaces, whose names end with `Service`, `ServiceBuilder` or `ServiceFactory` |
 | `driven-adapters` | Driven adapters that implement a driven port have `Using` in their names, such as `RepositoryUsingJpa` |
 | `spring-adapter-naming` | Classes in the Spring driving adapters (`in.spring`) end with `Adapter` |
-| `spring-adapter-public-parameter-types` | Public method parameter types of the Spring driving adapters start with `Public` |
-| `api-method-parameter-type-naming` | Parameter types of driving port methods: `search`/`find` → `*Criteria`, `create` → `*Attributes`, `remove`/`delete` → `*Parameters` |
+| `spring-adapter-public-parameter-types` | Parameter types of the public methods a Spring driving adapter declares start with `Public`; types from `java.*` packages are skipped |
+| `api-method-parameter-type-naming` | Parameter types of the methods a driving port declares end with a suffix chosen by the method name, which is matched case-insensitively anywhere in the name and checked in this order: a name containing `search` or `find` → `*Criteria`, else `create` → `*Attributes`, else `remove` or `delete` → `*Parameters`; types from `java.*` packages are skipped |
 | `domain-model-not-exposed-in-controllers` | Public methods of controllers do not return domain model types; the controller annotations are configurable and cover Spring MVC and Spring for GraphQL by default |
-| `domain-model-only-records-or-pojos` | The domain model holds records, enums, exceptions, sealed interfaces and POJOs; a POJO is a concrete class whose instance fields are all private, each with a `getX()` or `isX()` getter |
+| `domain-model-only-records-or-pojos` | The domain model holds records, enums, subclasses of `Exception` or `RuntimeException`, sealed types, anonymous and synthetic classes, and POJOs; a POJO is a class that is not abstract, not an interface and not an annotation, with at least one instance field, every instance field private and each with a `getX()` or `isX()` getter without parameters |
 | `no-data-postfix-in-domain-class-names` | Domain classes (`app.domain`) do not end with `Data` |
 
 The `domain-model-dependency-restriction` rule of the `LAYER` group lets the domain model depend only on itself, `java.*`, `lombok.*`, `@Component`, `@Service`, `slf4j` and the packages of `additional-domain-model-allowed-packages`.
@@ -276,7 +289,7 @@ Conventions for every class of a module:
 | Rule ID | Description |
 |---|---|
 | `no-dto-in-class-names` | Class names, also of nested request and response records, do not contain `dto` in any letter case |
-| `no-impl-postfix` | Classes do not end with `Impl`; classes annotated with a generated class annotation are excluded |
+| `no-impl-postfix` | Classes do not end with `Impl`; classes annotated with one of the `generated-class-annotations` are excluded, and that list is empty by default, so no class is excluded |
 | `logger-field-naming` | SLF4J Logger fields are named `LOGGER` |
 | `mapper-annotated-with-generated` | `@Mapper` classes have `@AnnotateWith(Generated.class)` |
 
@@ -302,7 +315,7 @@ Value of `application.root` is automatically added to `port.driving`, `port.driv
 #### Generated Classes and Domain Model Dependencies
 
 ```properties
-# Classes with these annotations are excluded from the no-impl-postfix rule
+# Classes with these annotations are excluded from the no-impl-postfix rule; the default is empty, so no class is excluded
 dev.clutcher.modulith.archunit.rules.hexagonal.package.generated-class-annotations=\
   javax.annotation.processing.Generated,\
   jakarta.annotation.Generated
@@ -356,10 +369,12 @@ dev.clutcher.modulith.archunit.rules.toggle.logger-field-naming=false
 
 `VerificationStrategyAutoconfiguration` creates beans:
 
-1. `HexagonalPackageSettingsUsingSpringProperties`
+1. `HexagonalArchitectureSettings`
     - Bean name: `hexagonalArchitectureVerificationProperties`
+    - Implementation: `HexagonalPackageSettingsUsingSpringProperties`, bound to the properties under `dev.clutcher.modulith.archunit.rules.hexagonal.package`
     - Purpose: Holds hexagonal architecture configuration settings
     - Dependencies: none
+    - Unlike the other beans, it has no `@ConditionalOnMissingBean`, so it is created even when the application declares its own `HexagonalArchitectureSettings` bean
 2. `ArchRuleToggleSettingsUsingSpringProperties`
     - Bean name: `archRuleToggleSettings`
     - Purpose: Reads which rule IDs are switched off under `dev.clutcher.modulith.archunit.rules.toggle`
