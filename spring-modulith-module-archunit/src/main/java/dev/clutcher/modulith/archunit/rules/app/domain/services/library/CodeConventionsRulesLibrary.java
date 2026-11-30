@@ -21,7 +21,9 @@ public class CodeConventionsRulesLibrary {
     public static List<NamedArchRule> allRules() {
         return List.of(
                 new NamedArchRule("no-dto-in-class-names", RuleGroup.CODE_CONVENTIONS,
-                        (base, s) -> ruleForNoDtoInClassNames(base + s.getDomainPackageMatcher())),
+                        (base, s) -> ruleForNoDtoInClassNames(base)),
+                new NamedArchRule("no-data-postfix-in-domain-class-names", RuleGroup.CODE_CONVENTIONS,
+                        (base, s) -> ruleForNoDataPostfixInDomainClassNames(base + s.getDomainPackageMatcher())),
                 new NamedArchRule("no-impl-postfix", RuleGroup.CODE_CONVENTIONS,
                         (base, s) -> ruleForNoImplPostfix(base, s.getGeneratedClassAnnotations())),
                 new NamedArchRule("logger-field-naming", RuleGroup.CODE_CONVENTIONS,
@@ -37,10 +39,17 @@ public class CodeConventionsRulesLibrary {
         );
     }
 
-    public static ArchRule ruleForNoDtoInClassNames(String domainPackage) {
+    public static ArchRule ruleForNoDtoInClassNames(String moduleBasePackage) {
         return classes()
+                .that().resideInAPackage(moduleBasePackage + "..")
+                .should(notHaveDtoInClassName())
+                .allowEmptyShould(true);
+    }
+
+    public static ArchRule ruleForNoDataPostfixInDomainClassNames(String domainPackage) {
+        return noClasses()
                 .that().resideInAPackage(domainPackage)
-                .should(notHaveDtoOrDataInClassName())
+                .should().haveSimpleNameEndingWith("Data")
                 .allowEmptyShould(true);
     }
 
@@ -89,19 +98,13 @@ public class CodeConventionsRulesLibrary {
                 .allowEmptyShould(true);
     }
 
-    private static ArchCondition<JavaClass> notHaveDtoOrDataInClassName() {
-        return new ArchCondition<>("not have 'DTO'/'Dto' or 'Data' in class name") {
+    private static ArchCondition<JavaClass> notHaveDtoInClassName() {
+        return new ArchCondition<>("not have 'dto' in class name, case-insensitive") {
             @Override
             public void check(JavaClass javaClass, ConditionEvents events) {
-                String simpleName = javaClass.getSimpleName();
-                if (simpleName.toLowerCase().contains("dto")) {
+                if (javaClass.getSimpleName().toLowerCase().contains("dto")) {
                     events.add(SimpleConditionEvent.violated(javaClass,
                             String.format("Class <%s> contains 'dto' (case-insensitive) in its name",
-                                    javaClass.getName())));
-                }
-                if (simpleName.endsWith("Data")) {
-                    events.add(SimpleConditionEvent.violated(javaClass,
-                            String.format("Class <%s> has name ending with 'Data'",
                                     javaClass.getName())));
                 }
             }

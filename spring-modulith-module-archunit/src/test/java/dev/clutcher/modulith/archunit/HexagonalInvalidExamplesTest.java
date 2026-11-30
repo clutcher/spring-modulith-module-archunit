@@ -30,7 +30,8 @@ public class HexagonalInvalidExamplesTest {
     private static final String WRONG_APPLICATION_SERVICE_CLASS_NAME_MESSAGE = "Class <dev.clutcher.modulith.archunit.examples.hexagonal.invalid.wrongImplementationOfApplicationServices.app.domain.services.WrongServiceName> does not have simple name ending with 'Service'";
     private static final String DOMAIN_MODEL_EXPOSED_IN_CONTROLLER_MESSAGE = "returns domain model type";
     private static final String DTO_IN_CLASS_NAME_MESSAGE = "contains 'dto' (case-insensitive) in its name";
-    private static final String DATA_IN_CLASS_NAME_MESSAGE = "has name ending with 'Data'";
+    private static final String DTO_IN_ADAPTER_CLASS_NAME_MESSAGE = "Class <dev.clutcher.modulith.archunit.examples.hexagonal.invalid.dtoInAdapterClassName.in.rest.OrderResponse$EntryDto> contains 'dto' (case-insensitive) in its name";
+    private static final String DATA_IN_CLASS_NAME_MESSAGE = "has simple name ending with 'Data'";
     private static final String IMPL_POSTFIX_MESSAGE = "has simple name ending with 'Impl'";
     private static final String NON_RECORD_IN_DOMAIN_MODEL_MESSAGE = "is an interface, expected record, enum, or POJO";
     private static final String ABSTRACT_CLASS_IN_DOMAIN_MODEL_MESSAGE = "is abstract, expected record, enum, or POJO";
@@ -116,6 +117,11 @@ public class HexagonalInvalidExamplesTest {
     @Test
     void shouldFailWhenClassNameContainsDto() throws NoSuchElementException {
         assertViolationThrown("dtoInClassName", DTO_IN_CLASS_NAME_MESSAGE);
+    }
+
+    @Test
+    void shouldFailWhenNestedResponseRecordNameContainsDto() throws NoSuchElementException {
+        assertViolationThrown("dtoInAdapterClassName", DTO_IN_ADAPTER_CLASS_NAME_MESSAGE);
     }
 
     @Test
