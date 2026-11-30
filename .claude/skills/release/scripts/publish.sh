@@ -35,6 +35,11 @@ check_branch_is_pushed() {
         || fail "main and origin/main differ; JReleaser tags the commit on GitHub, so push it first."
 }
 
+# JReleaser tags locally with an annotated tag while GitHub creates a lightweight one, so replace the local tags with the GitHub ones.
+sync_tags_with_github() {
+    git fetch -q --tags --force origin
+}
+
 check_credentials
 
 case "$mode" in
@@ -44,6 +49,7 @@ case "$mode" in
     --release)
         check_branch_is_pushed
         ./gradlew clean jreleaserFullRelease
+        sync_tags_with_github
         ;;
     *)
         fail "unknown mode $mode; use --dry-run or --release."
