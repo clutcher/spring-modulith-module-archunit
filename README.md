@@ -280,7 +280,7 @@ Rules enforcing the contracts of the hexagonal building blocks:
 | `domain-model-only-records-or-pojos` | The domain model holds records, enums, subclasses of `Exception` or `RuntimeException`, sealed types, anonymous and synthetic classes, and POJOs; a POJO is a class that is not abstract, not an interface and not an annotation, with at least one instance field, every instance field private and each with a `getX()` or `isX()` getter without parameters |
 | `no-data-postfix-in-domain-class-names` | Domain classes (`app.domain`) do not end with `Data` |
 
-The `domain-model-dependency-restriction` rule of the `LAYER` group lets the domain model depend only on itself, `java.*`, `lombok.*`, `@Component`, `@Service`, `slf4j` and the packages of `additional-domain-model-allowed-packages`.
+The `domain-model-dependency-restriction` rule of the `LAYER` group lets the domain model depend only on itself, `java.*`, `lombok.*`, `slf4j` and the packages of `additional-domain-model-allowed-packages`.
 
 ### Code Conventions
 

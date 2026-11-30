@@ -184,13 +184,10 @@ public class HexagonalArchitectureRulesLibrary {
     }
 
     public static ArchRule ruleForDomainModelDependencyRestriction(String moduleBasePackage, HexagonalArchitectureSettings properties) {
-        // Domain model package is included in basePackages to allow domain classes to reference each other
         String[] basePackages = {
                 moduleBasePackage + properties.getDomainModelPackageMatcher(),
                 "java..",
                 "lombok..",
-                "org.springframework.stereotype.Component",
-                "org.springframework.stereotype.Service",
                 "org.slf4j.."
         };
         String[] additionalPackages = properties.getAdditionalDomainModelAllowedPackages();
