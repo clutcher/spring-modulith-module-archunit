@@ -7,6 +7,8 @@ public interface HexagonalArchitectureSettings {
 
     String getDrivingAdapterPackageMatcher();
 
+    String getSpringDrivingAdapterPackageMatcher();
+
     String getDrivenAdapterPackageMatcher();
 
     String getApplicationServicesPackageMatcher();
@@ -14,4 +16,14 @@ public interface HexagonalArchitectureSettings {
     String getApplicationConfigurationPackageMatcher();
 
     String getApplicationRoot();
+
+    String getDomainPackageMatcher();
+
+    String getDomainModelPackageMatcher();
+
+    String[] getAdditionalDomainModelAllowedPackages();
+
+    String[] getControllerAnnotations();
+
+    String[] getGeneratedClassAnnotations();
 }

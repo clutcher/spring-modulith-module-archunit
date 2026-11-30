@@ -2,11 +2,19 @@ package dev.clutcher.modulith.archunit.rules.out.spring;
 
 import dev.clutcher.modulith.archunit.rules.app.spi.HexagonalArchitectureSettings;
 
+import java.util.List;
+
 public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalArchitectureSettings {
 
     private Port port = new Port();
     private Adapter adapter = new Adapter();
     private Application application = new Application();
+    private List<String> generatedClassAnnotations = List.of();
+    private List<String> controllerAnnotations = List.of(
+            "org.springframework.web.bind.annotation.RestController",
+            "org.springframework.stereotype.Controller"
+    );
+    private List<String> additionalDomainModelAllowedPackages = List.of();
 
     public static class Port {
         private String driving = ".api..";
@@ -31,6 +39,7 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
 
     public static class Adapter {
         private String driving = ".in..";
+        private String springDriving = ".in.spring..";
         private String driven = ".out..";
 
         public String getDriving() {
@@ -39,6 +48,14 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
 
         public void setDriving(String driving) {
             this.driving = driving;
+        }
+
+        public String getSpringDriving() {
+            return springDriving;
+        }
+
+        public void setSpringDriving(String springDriving) {
+            this.springDriving = springDriving;
         }
 
         public String getDriven() {
@@ -52,6 +69,8 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
 
     public static class Application {
         private String root = ".app";
+        private String domain = ".domain..";
+        private String domainModel = ".domain.model..";
         private String services = ".domain.services..";
         private String configuration = ".config..";
 
@@ -61,6 +80,22 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
 
         public void setRoot(String root) {
             this.root = root;
+        }
+
+        public String getDomain() {
+            return domain;
+        }
+
+        public void setDomain(String domain) {
+            this.domain = domain;
+        }
+
+        public String getDomainModel() {
+            return domainModel;
+        }
+
+        public void setDomainModel(String domainModel) {
+            this.domainModel = domainModel;
         }
 
         public String getServices() {
@@ -104,6 +139,18 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
         this.application = application;
     }
 
+    public void setGeneratedClassAnnotations(List<String> generatedClassAnnotations) {
+        this.generatedClassAnnotations = generatedClassAnnotations;
+    }
+
+    public void setControllerAnnotations(List<String> controllerAnnotations) {
+        this.controllerAnnotations = controllerAnnotations;
+    }
+
+    public void setAdditionalDomainModelAllowedPackages(List<String> additionalDomainModelAllowedPackages) {
+        this.additionalDomainModelAllowedPackages = additionalDomainModelAllowedPackages;
+    }
+
     @Override
     public String getDrivingPortPackageMatcher() {
         return application.root + port.driving;
@@ -120,6 +167,11 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
     }
 
     @Override
+    public String getSpringDrivingAdapterPackageMatcher() {
+        return adapter.springDriving;
+    }
+
+    @Override
     public String getDrivenAdapterPackageMatcher() {
         return adapter.driven;
     }
@@ -130,6 +182,16 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
     }
 
     @Override
+    public String getDomainPackageMatcher() {
+        return application.root + application.domain;
+    }
+
+    @Override
+    public String getDomainModelPackageMatcher() {
+        return application.root + application.domainModel;
+    }
+
+    @Override
     public String getApplicationServicesPackageMatcher() {
         return application.root + application.services;
     }
@@ -137,5 +199,20 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
     @Override
     public String getApplicationConfigurationPackageMatcher() {
         return application.configuration;
+    }
+
+    @Override
+    public String[] getAdditionalDomainModelAllowedPackages() {
+        return additionalDomainModelAllowedPackages.toArray(String[]::new);
+    }
+
+    @Override
+    public String[] getControllerAnnotations() {
+        return controllerAnnotations.toArray(String[]::new);
+    }
+
+    @Override
+    public String[] getGeneratedClassAnnotations() {
+        return generatedClassAnnotations.toArray(String[]::new);
     }
 }

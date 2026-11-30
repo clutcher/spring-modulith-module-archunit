@@ -8,7 +8,7 @@ public class OrderRepositoryUsingOms implements OrderRepository {
 
     @Override
     public Order searchOrders(String id) {
-        return new Order();
+        return new Order(id);
     }
 
 }

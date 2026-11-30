@@ -12,13 +12,16 @@ A utility library for enforcing architectural standards within Spring Modulith m
 3. [Getting Started](#getting-started)
     - [Installation](#installation)
     - [Basic Usage](#basic-usage)
-4. [Default Rules for Hexagonal Architecture](#default-rules-for-hexagonal-architecture)
+4. [Rule Groups](#rule-groups)
+5. [Default Rules for Hexagonal Architecture](#default-rules-for-hexagonal-architecture)
     - [Package Structure](#package-structure)
     - [Layers Structure](#layers-structure)
     - [Layer Dependency Rules](#layer-dependency-rules)
-    - [Additional Development Standards](#additional-development-standards)
+    - [Development Standards](#development-standards)
+    - [Code Conventions](#code-conventions)
     - [Configuring Default Rules](#configuring-default-rules)
-5. [Implementation Details](#implementation-details)
+    - [Toggling Individual Rules](#toggling-individual-rules)
+6. [Implementation Details](#implementation-details)
 
 ---
 
@@ -53,14 +56,14 @@ The project consists of two libraries:
 
 ### Installation
 
-Add the following dependencies to your project. These libraries require **Java 17+** and are compatible with Spring Boot 3+.
+Add the following dependencies to your project. These libraries require **Java 17+** and Spring Boot 4+.
 
 **Using Gradle:**
 
 ``` gradle
 dependencies {
-    testImplementation("dev.clutcher.modulith:spring-modulith-module-archunit:1.0.1")
-    testImplementation("dev.clutcher.modulith:spring-modulith-module-archunit-starter:1.0.1")
+    testImplementation("dev.clutcher.modulith:spring-modulith-module-archunit:2.0.0")
+    testImplementation("dev.clutcher.modulith:spring-modulith-module-archunit-starter:2.0.0")
 }
 ```
 
@@ -72,13 +75,13 @@ dependencies {
     <dependency>
         <groupId>dev.clutcher.modulith</groupId>
         <artifactId>spring-modulith-module-archunit</artifactId>
-        <version>1.0.1</version>
+        <version>2.0.0</version>
         <scope>test</scope>
     </dependency>
     <dependency>
         <groupId>dev.clutcher.modulith</groupId>
         <artifactId>spring-modulith-module-archunit-starter</artifactId>
-        <version>1.0.1</version>
+        <version>2.0.0</version>
         <scope>test</scope>
     </dependency>
 </dependencies>
@@ -132,10 +135,10 @@ public class ModuleArchitectureRulesConfiguration {
     
     
     @Bean
-    public ApiForArchRuleCreation customArchRuleCreation() {
-        HexagonalArchRuleCreationService defaultHexagonalRuleCreationService = new HexagonalArchRuleCreationService(
-                new HexagonalPackageSettingsUsingSpringProperties()
-        );
+    public ApiForArchRuleCreation customArchRuleCreation(HexagonalArchitectureSettings settings,
+                                                         ArchRuleRegistry registry) {
+        HexagonalArchRuleCreationService defaultHexagonalRuleCreationService =
+                new HexagonalArchRuleCreationService(settings, registry);
 
         return ApiForCustomizingArchRuleCreation
                 .forExistingArchRuleCreation(defaultHexagonalRuleCreationService)
@@ -144,6 +147,34 @@ public class ModuleArchitectureRulesConfiguration {
     }
 }
 ```
+
+To add a single rule to a group of the default rule set, declare it as a `NamedArchRule` bean. The starter registers it next to the default rules, and its ID can be toggled like theirs:
+
+``` java
+@Bean
+public NamedArchRule noSchedulingInDomainRule() {
+    return new NamedArchRule("no-scheduling-in-domain", RuleGroup.DEV_STANDARDS,
+            (moduleBasePackage, settings) -> ArchRuleDefinition.noClasses()
+                    .that().resideInAPackage(moduleBasePackage + settings.getDomainPackageMatcher())
+                    .should().beAnnotatedWith("org.springframework.scheduling.annotation.Scheduled")
+                    .allowEmptyShould(true));
+}
+```
+
+---
+
+## Rule Groups
+
+Rules are organized into four groups, each independently toggleable:
+
+| Group | Purpose | Library |
+|---|---|---|
+| `LAYER` | Layer dependency enforcement (which layers may access which) | `HexagonalArchitectureRulesLibrary` |
+| `PACKAGE_STRUCTURE` | Valid package placement within modules | `HexagonalArchitectureRulesLibrary` |
+| `DEV_STANDARDS` | Contracts of the hexagonal building blocks: each rule is scoped to a package of the settings, such as the ports, the adapters, the services or the domain model | `HexagonalArchitectureRulesLibrary` |
+| `CODE_CONVENTIONS` | Conventions for every class of a module, whatever its package and architecture | `CodeConventionsRulesLibrary` |
+
+A rule belongs to `DEV_STANDARDS` when it needs a package of the hexagonal settings to say where it applies, and to `CODE_CONVENTIONS` when it applies to the whole module.
 
 ---
 
@@ -219,24 +250,35 @@ The library enforces strict layer dependency rules to ensure clean separation of
     - Spring Modulith verify checks will ensure that module boundaries are not violated.
     - To use **Driving Ports** in other submodules define it as Named Interface with `package-info.java`
 
-### Additional Development Standards
+### Development Standards
 
-- Driving Ports (API)
-    - Must be interfaces
-    - Names must start with `ApiFor`
-    - `package-info` class is ignored
-- Driven Ports (SPI)
-    - Must be interfaces
-- Application Services
-    - Must be concrete classes (not interfaces)
-    - Implements a Driving Port interface
-    - Names must end with either:
-        - `Service`
-        - `ServiceBuilder`
-        - `ServiceFactory`
-- Driven Adapters (OUT)
-    - Implements a Driven Port interface
-    - Names must contain the word `Using` (e.g., `RepositoryUsingJPA`)
+Rules enforcing the contracts of the hexagonal building blocks:
+
+| Rule ID | Description |
+|---|---|
+| `driving-ports` | Driving ports (`app.api`) are interfaces whose names start with `ApiFor`; `package-info` is ignored |
+| `driven-ports` | Driven ports (`app.spi`) are interfaces |
+| `application-services` | Application services that implement a driving port are concrete classes whose names end with `Service`, `ServiceBuilder` or `ServiceFactory` |
+| `driven-adapters` | Driven adapters that implement a driven port have `Using` in their names, such as `RepositoryUsingJpa` |
+| `spring-adapter-naming` | Classes in the Spring driving adapters (`in.spring`) end with `Adapter` |
+| `spring-adapter-public-parameter-types` | Public method parameter types of the Spring driving adapters start with `Public` |
+| `api-method-parameter-type-naming` | Parameter types of driving port methods: `search`/`find` → `*Criteria`, `create` → `*Attributes`, `remove`/`delete` → `*Parameters` |
+| `domain-model-not-exposed-in-controllers` | Public methods of controllers do not return domain model types; the controller annotations are configurable and cover Spring MVC and Spring for GraphQL by default |
+| `domain-model-only-records-or-pojos` | The domain model holds records, enums, exceptions, sealed interfaces and POJOs; a POJO is a concrete class whose instance fields are all private, each with a `getX()` or `isX()` getter |
+| `no-data-postfix-in-domain-class-names` | Domain classes (`app.domain`) do not end with `Data` |
+
+The `domain-model-dependency-restriction` rule of the `LAYER` group lets the domain model depend only on itself, `java.*`, `lombok.*`, `@Component`, `@Service`, `slf4j` and the packages of `additional-domain-model-allowed-packages`.
+
+### Code Conventions
+
+Conventions for every class of a module:
+
+| Rule ID | Description |
+|---|---|
+| `no-dto-in-class-names` | Class names, also of nested request and response records, do not contain `dto` in any letter case |
+| `no-impl-postfix` | Classes do not end with `Impl`; classes annotated with a generated class annotation are excluded |
+| `logger-field-naming` | SLF4J Logger fields are named `LOGGER` |
+| `mapper-annotated-with-generated` | `@Mapper` classes have `@AnnotateWith(Generated.class)` |
 
 ### Configuring Default Rules
 
@@ -246,14 +288,50 @@ You can configure the architecture rules through Spring properties:
 dev.clutcher.modulith.archunit.rules.hexagonal.package.port.driving              = .api..
 dev.clutcher.modulith.archunit.rules.hexagonal.package.port.driven               = .spi..
 dev.clutcher.modulith.archunit.rules.hexagonal.package.adapter.driving           = .in..
+dev.clutcher.modulith.archunit.rules.hexagonal.package.adapter.spring-driving    = .in.spring..
 dev.clutcher.modulith.archunit.rules.hexagonal.package.adapter.driven            = .out..
 dev.clutcher.modulith.archunit.rules.hexagonal.package.application.root          = .app
+dev.clutcher.modulith.archunit.rules.hexagonal.package.application.domain        = .domain..
+dev.clutcher.modulith.archunit.rules.hexagonal.package.application.domain-model  = .domain.model..
 dev.clutcher.modulith.archunit.rules.hexagonal.package.application.services      = .domain.services..
 dev.clutcher.modulith.archunit.rules.hexagonal.package.application.configuration = .config..
 ```
 
-Value of `application.root` is automatically added to `port.driving`, `port.driven`, `application.services` to ensure that package structure after properties changes does not violate hexagonal architecture.
+Value of `application.root` is automatically added to `port.driving`, `port.driven`, `application.domain`, `application.domain-model` and `application.services` to ensure that package structure after properties changes does not violate hexagonal architecture.
 
+#### Generated Classes and Domain Model Dependencies
+
+```properties
+# Classes with these annotations are excluded from the no-impl-postfix rule
+dev.clutcher.modulith.archunit.rules.hexagonal.package.generated-class-annotations=\
+  javax.annotation.processing.Generated,\
+  jakarta.annotation.Generated
+
+# Extra packages the domain model may depend on, such as Spring Modulith for @NamedInterface
+dev.clutcher.modulith.archunit.rules.hexagonal.package.additional-domain-model-allowed-packages=\
+  org.springframework.modulith..
+```
+
+#### Controller Annotations
+
+By default, the library checks `@RestController` and `@Controller` for the domain-model-not-exposed rule. To add custom controller annotations (e.g., Netflix DGS):
+
+```properties
+dev.clutcher.modulith.archunit.rules.hexagonal.package.controller-annotations=\
+  org.springframework.web.bind.annotation.RestController,\
+  org.springframework.stereotype.Controller,\
+  com.netflix.graphql.dgs.DgsComponent
+```
+
+### Toggling Individual Rules
+
+Any rule can be disabled via Spring properties using the rule ID:
+
+```properties
+dev.clutcher.modulith.archunit.rules.toggle.no-dto-in-class-names=false
+dev.clutcher.modulith.archunit.rules.toggle.domain-model-only-records-or-pojos=false
+dev.clutcher.modulith.archunit.rules.toggle.logger-field-naming=false
+```
 
 ---
 
@@ -266,7 +344,10 @@ Value of `application.root` is automatically added to `port.driving`, `port.driv
     - `ApiForCustomizingArchRuleCreation` - Main entry point for customizing existing instances of `ApiForArchRuleCreation` using `DelegatingArchRuleCreationService`
     - `HexagonalArchRuleCreationService` - Service for creating hexagonal architecture rule sets
     - `DelegatingArchRuleCreationService` - Service implementation to be used for custom rules creation
-    - `HexagonalArchitectureRulesLibrary` - Library of predefined rules for hexagonal architecture
+    - `HexagonalArchitectureRulesLibrary` - Library of predefined rules for hexagonal architecture (LAYER, PACKAGE_STRUCTURE, DEV_STANDARDS)
+    - `CodeConventionsRulesLibrary` - Library of code convention rules for every class of a module (CODE_CONVENTIONS)
+    - `NamedArchRule` - A rule with its ID and group, built per module from the module base package and the settings
+    - `ArchRuleRegistry` - Holds the named rules and builds the rule of a group from the rules enabled by the toggle settings
 2. **Architecture Rule Verification**:
     - `ApiForModuleArchitectureVerification` - Main entry point to verify module architecture
     - `ModuleArchitectureVerificationService` - Service implementation for verifying module architecture
@@ -279,11 +360,19 @@ Value of `application.root` is automatically added to `port.driving`, `port.driv
     - Bean name: `hexagonalArchitectureVerificationProperties`
     - Purpose: Holds hexagonal architecture configuration settings
     - Dependencies: none
-2. `HexagonalArchRuleCreationService`
+2. `ArchRuleToggleSettingsUsingSpringProperties`
+    - Bean name: `archRuleToggleSettings`
+    - Purpose: Reads which rule IDs are switched off under `dev.clutcher.modulith.archunit.rules.toggle`
+    - Dependencies: none
+3. `ArchRuleRegistry`
+    - Bean name: `archRuleRegistry`
+    - Purpose: Registers the rules of both rule libraries and every `NamedArchRule` bean of the application
+    - Dependencies: `ArchRuleToggleSettings`, `List<NamedArchRule>`
+4. `HexagonalArchRuleCreationService`
     - Bean name: `hexagonalArchRuleCreationService`
     - Purpose: Creates service to provide set of rules for hexagonal architecture
-    - Dependencies: `HexagonalArchitectureSettings`
-3. `ModuleArchitectureVerificationService`
+    - Dependencies: `HexagonalArchitectureSettings`, `ArchRuleRegistry`
+5. `ModuleArchitectureVerificationService`
     - Bean name: `applicationModulesArchitectureVerifier`
     - Purpose: Verifies module architecture against defined rules
     - Dependencies: `List<ApiForArchRuleCreation>` (requires list as modules can be implemented using different architectures)
