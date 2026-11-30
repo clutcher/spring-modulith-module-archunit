@@ -11,6 +11,7 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
     private Application application = new Application();
     private List<String> generatedClassAnnotations;
     private List<String> controllerAnnotations;
+    private List<String> additionalDomainModelAllowedPackages;
 
     public List<String> getGeneratedClassAnnotationsList() {
         return generatedClassAnnotations;
@@ -38,6 +39,18 @@ public class HexagonalPackageSettingsUsingSpringProperties implements HexagonalA
             return HexagonalArchitectureSettings.super.getControllerAnnotations();
         }
         return controllerAnnotations.toArray(new String[0]);
+    }
+
+    public void setAdditionalDomainModelAllowedPackages(List<String> additionalDomainModelAllowedPackages) {
+        this.additionalDomainModelAllowedPackages = additionalDomainModelAllowedPackages;
+    }
+
+    @Override
+    public String[] getAdditionalDomainModelAllowedPackages() {
+        if (additionalDomainModelAllowedPackages == null || additionalDomainModelAllowedPackages.isEmpty()) {
+            return new String[0];
+        }
+        return additionalDomainModelAllowedPackages.toArray(new String[0]);
     }
 
     public static class Port {

@@ -219,6 +219,15 @@ public class HexagonalArchitectureRulesLibrary {
                 if (javaClass.isRecord() || javaClass.isEnum()) {
                     return;
                 }
+                if (javaClass.isAnonymousClass() || javaClass.getModifiers().contains(JavaModifier.SYNTHETIC)) {
+                    return;
+                }
+                if (isException(javaClass)) {
+                    return;
+                }
+                if (isSealed(javaClass)) {
+                    return;
+                }
                 if (javaClass.isInterface()) {
                     events.add(SimpleConditionEvent.violated(javaClass,
                             String.format("Class <%s> is an interface, expected record, enum, or POJO", javaClass.getName())));
@@ -242,6 +251,20 @@ public class HexagonalArchitectureRulesLibrary {
                 }
             }
         };
+    }
+
+    private static boolean isSealed(JavaClass javaClass) {
+        try {
+            return javaClass.reflect().isSealed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean isException(JavaClass javaClass) {
+        return javaClass.getAllRawSuperclasses().stream()
+                .anyMatch(superclass -> superclass.getName().equals("java.lang.Exception")
+                        || superclass.getName().equals("java.lang.RuntimeException"));
     }
 
     private static ArchCondition<JavaClass> notReturnDomainModelTypes(String domainModelPackage) {
