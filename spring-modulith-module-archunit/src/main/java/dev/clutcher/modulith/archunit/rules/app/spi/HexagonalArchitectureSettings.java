@@ -7,6 +7,8 @@ public interface HexagonalArchitectureSettings {
 
     String getDrivingAdapterPackageMatcher();
 
+    String getSpringDrivingAdapterPackageMatcher();
+
     String getDrivenAdapterPackageMatcher();
 
     String getApplicationServicesPackageMatcher();
@@ -15,28 +17,13 @@ public interface HexagonalArchitectureSettings {
 
     String getApplicationRoot();
 
-    default String getDomainModelPackageMatcher() {
-        return getApplicationRoot() + ".domain.model..";
-    }
+    String getDomainPackageMatcher();
 
-    default String getDomainPackageMatcher() {
-        return getApplicationRoot() + ".domain..";
-    }
+    String getDomainModelPackageMatcher();
 
-    default String getSpringDrivingAdapterPackageMatcher() {
-        return ".in.spring..";
-    }
+    String[] getAdditionalDomainModelAllowedPackages();
 
-    default String[] getAdditionalDomainModelAllowedPackages() {
-        return new String[0];
-    }
-
-    default String[] getControllerAnnotations() {
-        return new String[] {
-                "org.springframework.web.bind.annotation.RestController",
-                "org.springframework.stereotype.Controller"
-        };
-    }
+    String[] getControllerAnnotations();
 
     String[] getGeneratedClassAnnotations();
 }

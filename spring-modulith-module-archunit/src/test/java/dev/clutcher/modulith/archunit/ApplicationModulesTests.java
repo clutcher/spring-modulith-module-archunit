@@ -7,14 +7,12 @@ import dev.clutcher.modulith.archunit.rules.app.domain.services.ArchRuleRegistry
 import dev.clutcher.modulith.archunit.rules.app.domain.services.HexagonalArchRuleCreationService;
 import dev.clutcher.modulith.archunit.rules.app.domain.services.library.CodeConventionsRulesLibrary;
 import dev.clutcher.modulith.archunit.rules.app.domain.services.library.HexagonalArchitectureRulesLibrary;
-import dev.clutcher.modulith.archunit.rules.app.spi.HexagonalArchitectureSettings;
 import dev.clutcher.modulith.archunit.rules.out.spring.HexagonalPackageSettingsUsingSpringProperties;
 import dev.clutcher.modulith.archunit.verifier.app.domain.services.ModuleArchitectureVerificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.commons.annotation.Testable;
 import org.springframework.modulith.core.ApplicationModules;
 
-import java.util.Arrays;
 import java.util.List;
 
 @Testable
@@ -37,26 +35,15 @@ class ApplicationModulesTests {
     }
 
     private static ModuleArchitectureVerificationService createInstanceOfVerificationService() {
-        HexagonalPackageSettingsUsingSpringProperties springProperties = new HexagonalPackageSettingsUsingSpringProperties();
-        springProperties.setGeneratedClassAnnotations(Arrays.asList(
+        HexagonalPackageSettingsUsingSpringProperties settings = new HexagonalPackageSettingsUsingSpringProperties();
+        settings.setGeneratedClassAnnotations(List.of(
                 "javax.annotation.processing.Generated",
                 "jakarta.annotation.Generated"
         ));
-
-        HexagonalArchitectureSettings settings = new HexagonalPackageSettingsUsingSpringProperties() {
-            @Override
-            public String[] getAdditionalDomainModelAllowedPackages() {
-                return new String[]{
-                        "com.tngtech.archunit..",
-                        "org.springframework.modulith.."
-                };
-            }
-
-            @Override
-            public String[] getGeneratedClassAnnotations() {
-                return springProperties.getGeneratedClassAnnotations();
-            }
-        };
+        settings.setAdditionalDomainModelAllowedPackages(List.of(
+                "com.tngtech.archunit..",
+                "org.springframework.modulith.."
+        ));
 
         ArchRuleRegistry registry = new ArchRuleRegistry(ruleId -> true);
         HexagonalArchitectureRulesLibrary.allRules().forEach(registry::register);

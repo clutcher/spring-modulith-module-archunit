@@ -12,7 +12,9 @@ import dev.clutcher.modulith.archunit.rules.app.domain.model.RuleGroup;
 import dev.clutcher.modulith.archunit.rules.app.spi.HexagonalArchitectureSettings;
 import dev.clutcher.modulith.archunit.rules.app.domain.services.NamedArchRule;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
@@ -115,7 +117,7 @@ public class HexagonalArchitectureRulesLibrary {
                         moduleBasePackage + properties.getDrivingPortPackageMatcher(),
                         moduleBasePackage + properties.getDrivenPortPackageMatcher(),
                         moduleBasePackage + properties.getApplicationServicesPackageMatcher(),
-                        moduleBasePackage + properties.getApplicationRoot() + ".domain.model.."
+                        moduleBasePackage + properties.getDomainModelPackageMatcher()
                 )
                 .allowEmptyShould(true);
     }
@@ -295,12 +297,6 @@ public class HexagonalArchitectureRulesLibrary {
     }
 
     private static String[] mergePackages(String[] base, String[] additional) {
-        if (additional == null || additional.length == 0) {
-            return base;
-        }
-        String[] merged = new String[base.length + additional.length];
-        System.arraycopy(base, 0, merged, 0, base.length);
-        System.arraycopy(additional, 0, merged, base.length, additional.length);
-        return merged;
+        return Stream.concat(Arrays.stream(base), Arrays.stream(additional)).toArray(String[]::new);
     }
 }
