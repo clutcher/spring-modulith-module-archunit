@@ -13,7 +13,7 @@ extra["archUnitVersion"] = "1.5.1"
 
 allprojects {
     group = "dev.clutcher.modulith"
-    version = "2.0.0"
+    version = "2.1.0"
 }
 
 subprojects {

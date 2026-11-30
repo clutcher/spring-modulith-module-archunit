@@ -63,8 +63,8 @@ Add the following dependencies to your project. These libraries require **Java 1
 
 ``` gradle
 dependencies {
-    testImplementation("dev.clutcher.modulith:spring-modulith-module-archunit:2.0.0")
-    testImplementation("dev.clutcher.modulith:spring-modulith-module-archunit-starter:2.0.0")
+    testImplementation("dev.clutcher.modulith:spring-modulith-module-archunit:2.1.0")
+    testImplementation("dev.clutcher.modulith:spring-modulith-module-archunit-starter:2.1.0")
 }
 ```
 
@@ -76,13 +76,13 @@ dependencies {
     <dependency>
         <groupId>dev.clutcher.modulith</groupId>
         <artifactId>spring-modulith-module-archunit</artifactId>
-        <version>2.0.0</version>
+        <version>2.1.0</version>
         <scope>test</scope>
     </dependency>
     <dependency>
         <groupId>dev.clutcher.modulith</groupId>
         <artifactId>spring-modulith-module-archunit-starter</artifactId>
-        <version>2.0.0</version>
+        <version>2.1.0</version>
         <scope>test</scope>
     </dependency>
 </dependencies>
