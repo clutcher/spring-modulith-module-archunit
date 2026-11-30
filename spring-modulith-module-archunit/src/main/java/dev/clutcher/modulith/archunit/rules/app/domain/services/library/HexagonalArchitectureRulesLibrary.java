@@ -1,6 +1,7 @@
 package dev.clutcher.modulith.archunit.rules.app.domain.services.library;
 
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -215,7 +216,7 @@ public class HexagonalArchitectureRulesLibrary {
     }
 
     private static ArchCondition<JavaClass> beRecordEnumOrPojo() {
-        return new ArchCondition<>("be a record, enum, or a POJO (concrete class with fields)") {
+        return new ArchCondition<>("be a record, enum, or a POJO (concrete class with private fields and getters)") {
             @Override
             public void check(JavaClass javaClass, ConditionEvents events) {
                 if (javaClass.isRecord() || javaClass.isEnum()) {
@@ -245,14 +246,46 @@ public class HexagonalArchitectureRulesLibrary {
                             String.format("Class <%s> is an annotation, expected record, enum, or POJO", javaClass.getName())));
                     return;
                 }
-                boolean hasInstanceFields = javaClass.getFields().stream()
-                        .anyMatch(f -> !f.getModifiers().contains(JavaModifier.STATIC));
-                if (!hasInstanceFields) {
+                List<JavaField> instanceFields = javaClass.getFields().stream()
+                        .filter(field -> !field.getModifiers().contains(JavaModifier.STATIC))
+                        .filter(field -> !field.getModifiers().contains(JavaModifier.SYNTHETIC))
+                        .toList();
+                if (instanceFields.isEmpty()) {
                     events.add(SimpleConditionEvent.violated(javaClass,
                             String.format("Class <%s> has no instance fields, not a valid POJO", javaClass.getName())));
+                    return;
                 }
+
+                instanceFields.forEach(field -> checkPojoField(javaClass, field, events));
             }
         };
+    }
+
+    private static void checkPojoField(JavaClass javaClass, JavaField field, ConditionEvents events) {
+        if (!field.getModifiers().contains(JavaModifier.PRIVATE)) {
+            events.add(SimpleConditionEvent.violated(javaClass,
+                    String.format("Field <%s> of class <%s> is not private, expected POJO with private fields and getters",
+                            field.getName(), javaClass.getName())));
+            return;
+        }
+
+        String capitalizedFieldName = capitalize(field.getName());
+        if (!hasGetter(javaClass, capitalizedFieldName)) {
+            events.add(SimpleConditionEvent.violated(javaClass,
+                    String.format("Field <%s> of class <%s> has no getter get%s() or is%s(), expected POJO with private fields and getters",
+                            field.getName(), javaClass.getName(), capitalizedFieldName, capitalizedFieldName)));
+        }
+    }
+
+    private static boolean hasGetter(JavaClass javaClass, String capitalizedFieldName) {
+        return javaClass.getMethods().stream()
+                .filter(method -> method.getParameters().isEmpty())
+                .map(JavaMethod::getName)
+                .anyMatch(name -> name.equals("get" + capitalizedFieldName) || name.equals("is" + capitalizedFieldName));
+    }
+
+    private static String capitalize(String name) {
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     private static boolean isSealed(JavaClass javaClass) {

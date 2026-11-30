@@ -9,7 +9,7 @@ public class OrderSearchController {
 
     public OrderSearchResponse searchOrders(String requestParameter) {
         Order order = apiForOrderSearch.findOrder(requestParameter);
-        return new OrderSearchResponse(order.id);
+        return new OrderSearchResponse(order.getId());
     }
 
 }

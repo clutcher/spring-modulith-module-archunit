@@ -35,6 +35,8 @@ public class HexagonalInvalidExamplesTest {
     private static final String NON_RECORD_IN_DOMAIN_MODEL_MESSAGE = "is an interface, expected record, enum, or POJO";
     private static final String ABSTRACT_CLASS_IN_DOMAIN_MODEL_MESSAGE = "is abstract, expected record, enum, or POJO";
     private static final String EMPTY_CLASS_IN_DOMAIN_MODEL_MESSAGE = "has no instance fields, not a valid POJO";
+    private static final String FIELD_WITHOUT_GETTER_IN_DOMAIN_MODEL_MESSAGE = "Field <customerName> of class <dev.clutcher.modulith.archunit.examples.hexagonal.invalid.fieldWithoutGetterInDomainModel.app.domain.model.Invoice> has no getter getCustomerName() or isCustomerName()";
+    private static final String PUBLIC_FIELD_IN_DOMAIN_MODEL_MESSAGE = "Field <number> of class <dev.clutcher.modulith.archunit.examples.hexagonal.invalid.publicFieldInDomainModel.app.domain.model.Invoice> is not private";
     private static final String WRONG_LOGGER_FIELD_NAME_MESSAGE = "does not have name 'LOGGER'";
     private static final String DOMAIN_MODEL_DEPENDENCY_VIOLATION_MESSAGE = "should only depend on classes that reside in any package";
     private static final String CROSS_MODULE_DOMAIN_DEPENDENCY_MESSAGE = "has type <dev.clutcher.modulith.archunit.examples.hexagonal.valid.standard.app.domain.model.Order>";
@@ -144,6 +146,16 @@ public class HexagonalInvalidExamplesTest {
     @Test
     void shouldFailWhenEmptyClassUsedInDomainModel() throws NoSuchElementException {
         assertViolationThrown("emptyClassInDomainModel", EMPTY_CLASS_IN_DOMAIN_MODEL_MESSAGE);
+    }
+
+    @Test
+    void shouldFailWhenDomainModelFieldHasNoGetter() throws NoSuchElementException {
+        assertViolationThrown("fieldWithoutGetterInDomainModel", FIELD_WITHOUT_GETTER_IN_DOMAIN_MODEL_MESSAGE);
+    }
+
+    @Test
+    void shouldFailWhenDomainModelFieldIsPublic() throws NoSuchElementException {
+        assertViolationThrown("publicFieldInDomainModel", PUBLIC_FIELD_IN_DOMAIN_MODEL_MESSAGE);
     }
 
     @Test
